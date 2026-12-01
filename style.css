@@ -1,0 +1,157 @@
+/* Hangman styles. Colours live in the :root variables, so you can re-theme from one place. */
+
+/* Design tokens. --slot = size of one letter slot in the hidden word (scales with screen width). */
+:root {
+  --bg: #0b1220;
+  --card: #131c31;
+  --line: #24304d;
+  --text: #e8eefc;
+  --muted: #93a0bd;
+  --accent: #4f8cff;
+  --key: #2a3657;
+  --good: #2ea44f;
+  --bad: #e5484d;
+  --ink: #e8eefc;
+  --slot: clamp(26px, 8.2vw, 44px);
+}
+/* Reset: padding/borders count inside element widths (easier sizing); hide the grey flash when tapping on iOS/Android. */
+* { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+/* Same colour as the page so overscroll / bounce areas on phones match. */
+html { background: var(--bg); }
+/* Page base: dark gradient background, safe-area padding for phone notches, and no double-tap zoom so taps act like game buttons. */
+body {
+  margin: 0; -webkit-text-size-adjust: 100%; text-size-adjust: 100%;
+  padding: 18px 14px calc(26px + env(safe-area-inset-bottom));
+  min-height: 100vh; min-height: 100dvh;
+  font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  color: var(--text);
+  background:
+    radial-gradient(1200px 600px at 50% -10%, #1b2a55 0%, transparent 60%),
+    linear-gradient(180deg, #0b1220, #0e1730);
+  touch-action: manipulation;
+  user-select: none; -webkit-user-select: none;
+}
+/* Makes the HTML [hidden] attribute always win over display rules (used to show/hide overlays and buttons from JavaScript). */
+[hidden] { display: none !important; }
+/* Centred single-column layout. */
+.app { width: 100%; max-width: 520px; margin: 0 auto; display: flex; flex-direction: column; gap: 14px; }
+
+/* ---------- header ---------- */
+header { text-align: center; }
+h1 {
+  margin: 0; font-size: clamp(1.8rem, 6vw, 2.6rem); letter-spacing: .5px;
+  background: linear-gradient(90deg, #ff8c42, #ffd23f);
+  -webkit-background-clip: text; background-clip: text; color: transparent;
+}
+.sub { margin: 4px 0 0; color: var(--muted); font-size: .95rem; }
+
+/* ---------- category chips ---------- */
+/* Category buttons (pill shaped). */
+.chips { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; }
+.chip {
+  min-height: 40px; padding: 0 14px; border-radius: 999px; border: 1px solid var(--line);
+  background: var(--card); color: var(--muted); font: inherit; font-weight: 600; font-size: .9rem; cursor: pointer;
+}
+.chip[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: #fff; }
+.chip:active { transform: scale(.96); }
+
+/* ---------- panels ---------- */
+/* Card-style container. */
+.panel {
+  background: var(--card); border: 1px solid var(--line); border-radius: 16px; padding: 16px;
+  box-shadow: 0 6px 20px rgba(0,0,0,.25);
+}
+.panel h2 { margin: 0 0 12px; font-size: 1rem; color: var(--muted); font-weight: 600; letter-spacing: .4px; text-transform: uppercase; }
+.game { display: flex; flex-direction: column; align-items: center; gap: 10px; }
+.topline { width: 100%; display: flex; justify-content: space-between; align-items: center; gap: 10px; min-height: 30px; }
+.tag { background: #0d1526; border: 1px solid var(--line); border-radius: 999px; padding: 4px 12px; font-size: .85rem; font-weight: 600; color: var(--muted); }
+.lives { font-size: 1.1rem; letter-spacing: 2px; }
+
+/* ---------- drawing ---------- */
+/* The hangman drawing is an inline SVG (see index.html). Each body part starts 'undrawn' (stroke-dashoffset) and is drawn when it gets the .on class. */
+.gallows { width: min(100%, 230px); height: clamp(150px, 27vh, 220px); height: clamp(150px, 27dvh, 220px); }   /* vh = fallback for older browsers without dvh */
+.gallows line, .gallows circle, .gallows path { fill: none; stroke: var(--ink); stroke-width: 5; stroke-linecap: round; }
+.gallows .frame line { stroke: #6a7aa6; stroke-width: 6; }
+/* Draw-on animation: dash offset 1 → 0 makes the line appear to be drawn. */
+.gallows .part { stroke-dasharray: 1; stroke-dashoffset: 1; transition: stroke-dashoffset .35s ease; }
+.gallows .part.on { stroke-dashoffset: 0; }
+.gallows .eyes path { stroke-width: 3; stroke: var(--bad); opacity: 0; transition: opacity .3s .25s; }
+.gallows.dead .eyes path { opacity: 1; }
+/* After losing the figure turns red and the eyes become X's; after winning the frame turns green. */
+.gallows.dead .figure * { stroke: var(--bad); }
+.gallows.won .frame line { stroke: var(--good); }
+
+/* ---------- word ---------- */
+/* The hidden word: one underlined .slot per letter. '.hit' pops a newly found letter, '.miss' shows letters you missed after losing, '.gap' is a space in a phrase. */
+.word { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px 6px; min-height: calc(var(--slot) + 6px); padding: 0 4px; }
+.slot {
+  width: var(--slot); height: calc(var(--slot) * 1.2); display: flex; align-items: center; justify-content: center;
+  border-bottom: 4px solid #6a7aa6; font-weight: 800; font-size: calc(var(--slot) * .8); text-transform: uppercase; color: var(--text);
+}
+.slot.gap { border-bottom-color: transparent; width: calc(var(--slot) * .5); }
+.slot.hit { animation: pop .18s ease-out; border-bottom-color: var(--good); }
+.slot.miss { color: var(--bad); border-bottom-color: var(--bad); }
+.slot.bounce { animation: bounce .7s ease both; animation-delay: calc(var(--i) * 70ms); }
+@keyframes pop { 0% { transform: scale(.7); } 60% { transform: scale(1.15); } 100% { transform: scale(1); } }
+@keyframes bounce { 0%,20%,100% { transform: translateY(0); } 40% { transform: translateY(-22%); } 70% { transform: translateY(-8%); } }
+.status { min-height: 1.6em; font-weight: 700; font-size: 1.1rem; text-align: center; }
+.status.win { color: #5ee08a; } .status.lose { color: #ff7b80; }
+.wrong { min-height: 1.4em; color: var(--muted); font-size: .9rem; text-align: center; letter-spacing: 1px; }
+.wrong b { color: #ff7b80; }
+
+/* ---------- keyboard ---------- */
+/* On-screen keyboard. Letters you've used turn green (right) or grey with a line through (wrong). */
+.kb { display: flex; flex-direction: column; gap: 7px; width: 100%; }
+.kr { display: flex; gap: 6px; justify-content: center; }
+.key {
+  flex: 1; min-width: 0; height: clamp(44px, 6.8vh, 54px); height: clamp(44px, 6.8dvh, 54px); border: 0; border-radius: 8px; max-width: 48px;
+  background: var(--key); color: var(--text); font: inherit; font-weight: 700; font-size: 1rem; text-transform: uppercase; cursor: pointer; padding: 0;
+}
+.key:active:not(:disabled) { transform: scale(.94); }
+.key:disabled { cursor: default; }
+.key[data-state="right"] { background: var(--good); color: #fff; }
+.key[data-state="wrong"] { background: #1b2339; color: #6f7c9c; text-decoration: line-through; }
+
+/* ---------- buttons ---------- */
+/* Button row and shared button styles. */
+.btns { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; width: 100%; }
+.btn {
+  flex: 1 1 120px; min-height: 46px; padding: 0 14px; border-radius: 12px; border: 1px solid var(--accent);
+  background: var(--accent); color: #fff; font: inherit; font-weight: 700; cursor: pointer;
+}
+.btn.alt { background: transparent; color: var(--text); border-color: var(--line); }
+.btn.full { width: 100%; }
+.btn:active:not(:disabled) { transform: scale(.97); }
+.btn:disabled { opacity: .45; cursor: default; }
+
+/* ---------- scoreboard ---------- */
+/* Scoreboard tiles. */
+.stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(84px, 1fr)); gap: 8px; margin-bottom: 12px; }
+.stat { background: #0d1526; border: 1px solid var(--line); border-radius: 12px; padding: 10px 6px; text-align: center; }
+.stat b { display: block; font-size: 1.5rem; }
+.stat span { font-size: .75rem; color: var(--muted); }
+.hint-text { text-align: center; color: var(--muted); font-size: .8rem; margin: 0; }
+
+/* ---------- toasts ---------- */
+/* Small pop-up messages (used for hints). */
+#toasts { position: fixed; top: 16px; left: 0; right: 0; display: flex; flex-direction: column; align-items: center; gap: 8px; pointer-events: none; z-index: 30; }
+.toast { background: #f1f5ff; color: #0b1220; font-weight: 700; padding: 10px 16px; border-radius: 10px; box-shadow: 0 6px 18px rgba(0,0,0,.4); }
+
+/* Respect people who turn off animations in their device settings. */
+@media (prefers-reduced-motion: reduce) {
+  .slot.hit, .slot.bounce { animation: none; }
+  .gallows .part { transition: none; }
+}
+
+/* ---------- "Back to games" link ----------
+   Sits at the very top of every game. The link target is set in index.html (look for class="back-link").
+   It is at least 44px tall so it is easy to tap on a phone. The nav max-width matches the game's own .app width so the button lines up with the content. */
+.back-nav { width: 100%; max-width: 520px; margin: 0 auto 6px; }
+.back-link {
+  display: inline-flex; align-items: center; gap: 6px; min-height: 44px; padding: 0 14px 0 10px;
+  border: 1px solid var(--line); border-radius: 12px; background: var(--card); color: var(--text);
+  font-weight: 600; font-size: .95rem; text-decoration: none;
+}
+.back-link:hover { border-color: var(--accent); }
+.back-link:active { transform: scale(.97); }
+.back-link:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
